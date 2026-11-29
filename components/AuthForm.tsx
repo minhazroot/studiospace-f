@@ -1,21 +1,35 @@
 "use client";
-import { FormEvent, useState } from "react";
+
+import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Aperture, Eye, EyeOff } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { toast } from "sonner";
+
 export default function AuthForm({ mode }: { mode: "login" | "register" }) {
-  const router = useRouter(),
-    params = useSearchParams(),
-    { login, register } = useApp();
-  const [name, setName] = useState(""),
-    [email, setEmail] = useState(""),
-    [photo, setPhoto] = useState(""),
-    [password, setPassword] = useState(""),
-    [show, setShow] = useState(false);
+  const router = useRouter();
+  const params = useSearchParams();
+  const { login, register } = useApp();
+
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [photo, setPhoto] = useState("");
+  const [password, setPassword] = useState("");
+  const [show, setShow] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
+
   const isRegister = mode === "register";
   const valid = /(?=.*[a-z])(?=.*[A-Z]).{6,}/.test(password);
+
+  // Google OAuth ফেইল হয়ে ফিরলে এরর মেসেজ দেখাবে
+  useEffect(() => {
+    const error = params.get("error");
+    if (error === "google_auth_failed") {
+      toast.error("Google sign-in failed. Please try again.");
+    }
+  }, [params]);
+
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (isRegister) {
@@ -28,8 +42,9 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
           },
           password,
         )
-      )
+      ) {
         router.push("/login");
+      }
     } else {
       if (await login(email.trim().toLowerCase(), password)) {
         const r = params.get("redirect");
@@ -37,6 +52,14 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
       }
     }
   };
+
+  const handleGoogleLogin = () => {
+    setGoogleLoading(true);
+    const apiBase =
+      process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+    window.location.href = `${apiBase}/auth/google`;
+  };
+
   return (
     <section className="grid min-h-[720px] lg:grid-cols-2">
       <div
@@ -56,6 +79,7 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
           </p>
         </div>
       </div>
+
       <div className="flex items-center justify-center px-6 py-16 sm:px-12">
         <div className="w-full max-w-[450px]">
           <p className="eyebrow">
@@ -71,6 +95,7 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
               ? "A better place to make your ideas happen."
               : "Your next creative session is just a few clicks away."}
           </p>
+
           <form onSubmit={submit} className="mt-9 space-y-5">
             {isRegister && (
               <div>
@@ -87,6 +112,7 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
                 />
               </div>
             )}
+
             <div>
               <label className="field-label" htmlFor="auth-email">
                 Email address
@@ -101,6 +127,7 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
                 placeholder="you@example.com"
               />
             </div>
+
             {isRegister && (
               <div>
                 <label className="field-label" htmlFor="photo-url">
@@ -116,6 +143,7 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
                 />
               </div>
             )}
+
             <div>
               <div className="flex items-center justify-between">
                 <label className="field-label" htmlFor="auth-password">
@@ -149,6 +177,7 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
                   {show ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
+
               {isRegister && password && (
                 <div className="mt-2 space-y-1 text-xs">
                   <p
@@ -175,26 +204,30 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
                 </div>
               )}
             </div>
+
             <button className="btn-dark w-full" disabled={isRegister && !valid}>
               {isRegister ? "Create account" : "Log in"}
             </button>
           </form>
+
           <div className="my-6 flex items-center gap-4 text-xs muted">
             <span className="h-px flex-1 bg-[#dde0d8] dark:bg-[#455047]" />
             or continue with
             <span className="h-px flex-1 bg-[#dde0d8] dark:bg-[#455047]" />
           </div>
+
           <button
-            onClick={() =>
-              toast.info(
-                "Google sign-in will be enabled with BetterAuth in the backend phase.",
-              )
-            }
+            type="button"
+            onClick={handleGoogleLogin}
+            disabled={googleLoading}
             className="btn-outline w-full"
           >
-            <span className="font-extrabold text-[#4285f4]">G</span>Continue
-            with Google
+            <span className="font-extrabold text-[#4285f4]">G</span>
+            {googleLoading
+              ? "Redirecting to Google..."
+              : "Continue with Google"}
           </button>
+
           <p className="mt-8 text-center text-sm muted">
             {isRegister ? "Already have an account?" : "New to StudioSpace?"}{" "}
             <Link
@@ -204,6 +237,7 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
               {isRegister ? "Log in" : "Create an account"}
             </Link>
           </p>
+
           {!isRegister && (
             <div className="mt-7 rounded-2xl border border-[#c9d9b8] bg-[#edf3e5] p-4 text-sm text-[#3a5233] dark:border-[#405c42] dark:bg-[#253728] dark:text-[#d6f47d]">
               <strong>Frontend demo login</strong>
