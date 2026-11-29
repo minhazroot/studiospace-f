@@ -20,10 +20,10 @@ type AppValue = {
   login: (email: string, password: string) => Promise<boolean>;
   register: (user: User, password: string) => Promise<boolean>;
   logout: () => Promise<void>;
-  createStudio: (s: Omit<Studio, "id">) => Promise<boolean>;
+  createStudio: (s: Studio) => Promise<boolean>;
   updateStudio: (s: Studio) => Promise<boolean>;
   deleteStudio: (id: string) => Promise<boolean>;
-  createBooking: (b: Omit<Booking, "id" | "status">) => Promise<boolean>;
+  createBooking: (b: Booking) => Promise<boolean>;
   cancelBooking: (id: string) => Promise<boolean>;
   toggleSaved: (id: string) => Promise<void>;
 };
@@ -37,7 +37,7 @@ const API_BASE = (
 async function apiFetch(path: string, options: RequestInit = {}) {
   const res = await fetch(`${API_BASE}${path}`, {
     ...options,
-    credentials: "include", // HTTPOnly JWT কুকি পাঠানোর জন্য আবশ্যক
+    credentials: "include",
     headers: {
       "Content-Type": "application/json",
       ...(options.headers || {}),
@@ -54,7 +54,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [saved, setSaved] = useState<string[]>([]);
 
-  // পেজ লোড বা Google রিডাইরেক্ট হয়ে আসার পর সেশন ও ডাটা লোড করা
   useEffect(() => {
     let active = true;
     (async () => {
@@ -76,7 +75,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
         if (meRes.ok && meRes.data?.user) {
           setUser(meRes.data.user);
-          // লগড-ইন ইউজারের বুকিং ও উইশলিস্ট লোড করা
           const [bookRes, wishRes] = await Promise.all([
             apiFetch("/bookings"),
             apiFetch("/wishlist"),
@@ -148,10 +146,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
     toast.success("You have signed out");
   };
 
-  const createStudio = async (s: Omit<Studio, "id">) => {
+  const createStudio = async (s: Studio) => {
+    const {
+      id,
+      ownerName,
+      ownerEmail,
+      rating,
+      reviews,
+      createdAt,
+      updatedAt,
+      seedId,
+      ...payload
+    } = s as any;
     const res = await apiFetch("/studios", {
       method: "POST",
-      body: JSON.stringify(s),
+      body: JSON.stringify(payload),
     });
     if (res.ok) {
       setStudios((p) => [res.data, ...p]);
@@ -198,10 +207,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return false;
   };
 
-  const createBooking = async (b: Omit<Booking, "id" | "status">) => {
+  const createBooking = async (b: Booking) => {
     const res = await apiFetch("/bookings", {
       method: "POST",
-      body: JSON.stringify(b),
+      body: JSON.stringify({
+        studioId: b.studioId,
+        date: b.date,
+        start: b.start,
+        end: b.end,
+      }),
     });
     if (res.ok) {
       setBookings((p) => [res.data, ...p]);
