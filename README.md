@@ -2,7 +2,7 @@
 
 **Status:** Frontend-first prototype. The user interface is complete and navigable; an Express + MongoDB + BetterAuth backend has **not** been connected. Demo data and browser storage simulate workflows to enable frontend review. **Do not deploy demo authentication or browser-storage operations as production security.**
 
-**Live site URL:** _Not deployed yet — replace this line with your Vercel URL after deployment._
+**Live site URL:- https://studiospace-f.vercel.app
 
 ## Features
 
